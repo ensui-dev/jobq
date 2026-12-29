@@ -321,12 +321,12 @@ mod tests {
     #[test]
     fn parses_pools() {
         let c: Config = toml::from_str(
-            "slice = \"claude-jobs.slice\"\n[[pool]]\nname = \"backend\"\ncwd = [\"~/x/*\"]\n",
+            "slice = \"build-jobs.slice\"\n[[pool]]\nname = \"backend\"\ncwd = [\"~/x/*\"]\n",
         )
         .unwrap();
         assert_eq!(c.pools.len(), 1);
         assert_eq!(c.pools[0].slots, 1);
-        assert_eq!(c.slice, "claude-jobs.slice");
+        assert_eq!(c.slice, "build-jobs.slice");
         assert!(toml::from_str::<Config>("bogus = 1").is_err());
     }
 }

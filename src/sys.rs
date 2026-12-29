@@ -156,13 +156,13 @@ mod tests {
 
     #[test]
     fn slices() {
-        assert_eq!(slice_rel_path("claude-jobs.slice"), PathBuf::from("claude.slice/claude-jobs.slice"));
+        assert_eq!(slice_rel_path("build-jobs.slice"), PathBuf::from("build.slice/build-jobs.slice"));
         assert_eq!(slice_rel_path("jobq.slice"), PathBuf::from("jobq.slice"));
     }
 
     #[test]
     fn globs() {
-        assert!(glob_match("/h/vclubroom*/backend-rs*", "/h/vclubroom-wt/x/backend-rs/src"));
+        assert!(glob_match("/h/proj*/backend*", "/h/proj-wt/x/backend/src"));
         assert!(glob_match("/h/a?c", "/h/abc"));
         assert!(!glob_match("/h/a?c", "/h/abbc"));
         assert!(glob_match("*", ""));

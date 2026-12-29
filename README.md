@@ -71,8 +71,13 @@ jobq check-config
 These protect interactive programs further. jobq works without them.
 - **MGLRU thrash protection:** `echo 1000 > /sys/kernel/mm/lru_gen/min_ttl_ms`. The kernel then kills a process instead of thrashing when the working set can't fit.
 - **systemd-oomd**, with `ManagedOOMMemoryPressure=kill` on the jobs' slice: a backstop that kills jobs under sustained pressure.
+  Check `oomctl` afterwards: some terminals (Ghostty, for one) set `ManagedOOMMemoryPressure=kill` on each window, so oomd may kill a whole terminal and everything in it. Turn that off per window with `systemctl --user set-property --runtime <scope> ManagedOOMMemoryPressure=auto` if you don't want it.
 - **zram swap**, so memory pressure builds gradually instead of turning into a freeze.
 
 ## Tests
 
 `cargo test` covers the decision rules. `contrib/integration-test.sh [binary]` runs 21 end-to-end checks against a private daemon and slice, and is safe to run next to a live jobq.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
