@@ -1,0 +1,15 @@
+# systemd user service for the jobq daemon. Install:
+#   cp contrib/jobq.service ~/.config/systemd/user/ && systemctl --user enable --now jobq.service
+[Unit]
+Description=jobq resource-aware job queue
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/jobq daemon
+Restart=always
+RestartSec=1
+# The daemon is tiny; a cap keeps a bug in it from ever affecting the machine.
+MemoryMax=128M
+
+[Install]
+WantedBy=default.target

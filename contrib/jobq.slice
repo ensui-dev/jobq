@@ -1,0 +1,11 @@
+# Default slice for jobs (config: slice = "jobq.slice"). The limits are the hard backstop under
+# jobq's own admission control. Install: cp contrib/jobq.slice ~/.config/systemd/user/
+[Unit]
+Description=Jobs started through jobq
+
+[Slice]
+CPUWeight=40
+# Leave room for the desktop: adjust to your machine (here: a 32 GB laptop).
+MemoryHigh=13G
+MemoryMax=14G
+MemorySwapMax=0
