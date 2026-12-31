@@ -121,20 +121,26 @@ pub fn plan(p: &Params, s: &Snapshot, running: &[RunView], queue: &[QueueView], 
             .then(a.id.cmp(&b.id))
     });
 
-    // Starvation guard: once the oldest job has waited long enough, nobody may pass it.
-    let oldest = by_age[0];
-    let protected = now - oldest.enqueued >= p.protect_after;
+    // A session at its fair share waits while other sessions have jobs queued.
+    let capped = |q: &QueueView| per_session(&q.session) >= share_cap && queue.iter().any(|x| x.session != q.session);
+
+    // Starvation guard: once the oldest job that may start has waited long enough, nobody may
+    // pass it. A capped job is never the protected one: it can't start until its own session's
+    // jobs end, so protecting it would stop every other session too.
+    let oldest = by_age.iter().copied().find(|q| !capped(q));
+    let protected = oldest.filter(|o| now - o.enqueued >= p.protect_after);
     let mut candidates: Vec<&QueueView> = Vec::new();
     for q in &order {
-        if protected && q.id != oldest.id {
-            out.reasons.push((q.id, format!("an older job has waited {} and goes first", mins(now - oldest.enqueued))));
-            continue;
-        }
-        let mine = per_session(&q.session);
-        let others_waiting = queue.iter().any(|x| x.session != q.session);
-        if mine >= share_cap && others_waiting {
+        if capped(q) {
+            let mine = per_session(&q.session);
             out.reasons.push((q.id, format!("this session already runs {mine} jobs (fair-share limit {share_cap}); other sessions go first")));
             continue;
+        }
+        if let Some(o) = protected {
+            if q.id != o.id {
+                out.reasons.push((q.id, format!("an older job has waited {} and goes first", mins(now - o.enqueued))));
+                continue;
+            }
         }
         candidates.push(q);
     }
@@ -419,6 +425,16 @@ mod tests {
         assert_eq!(r.admit, Some((9, Kind::Dynamic)));
         let r = plan(&p, &snap(30000), &running, &[q(9, 100, "a", 0.0), q(10, 100000, "b", 1.0)], 100.0, 0.0);
         assert_eq!(r.admit, None, "a is at its share while b waits");
+    }
+
+    #[test]
+    fn capped_oldest_job_does_not_block_other_sessions() {
+        let p = params(); // cap = 4, protect_after = 600
+        let running: Vec<RunView> = (1..=4).map(|i| run(i, 100, 100, "a")).collect();
+        // a's job is the oldest and past protect_after, but a is at its share
+        let queue = [q(9, 100, "a", 0.0), q(10, 100, "b", 50.0), q(11, 100, "c", 60.0)];
+        let r = plan(&p, &snap(30000), &running, &queue, 1000.0, 0.0);
+        assert_eq!(r.admit, Some((10, Kind::Dynamic)), "b, the oldest job that may start, goes first");
     }
 
     #[test]
