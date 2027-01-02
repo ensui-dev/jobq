@@ -1,7 +1,10 @@
 //! Configuration: defaults, TOML loading, size parsing and the file locations jobq uses.
 
 use serde::Deserialize;
-use std::path::PathBuf;
+use std::fs;
+use std::io;
+use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -288,6 +291,25 @@ pub fn socket_path() -> PathBuf {
     runtime_dir().join("jobq.sock")
 }
 
+/// Make a folder that only this user can open. One that is already there and open to others is closed.
+pub fn private_dir(dir: &Path) -> io::Result<()> {
+    if let Some(parent) = dir.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    match fs::DirBuilder::new().mode(0o700).create(dir) {
+        Err(e) if e.kind() != io::ErrorKind::AlreadyExists => return Err(e),
+        _ => {}
+    }
+    let m = fs::metadata(dir)?;
+    if !m.is_dir() {
+        return Err(io::Error::new(io::ErrorKind::AlreadyExists, "not a folder"));
+    }
+    if m.permissions().mode() & 0o777 != 0o700 {
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
+    }
+    Ok(())
+}
+
 /// Expand a leading "~/" to the home folder.
 pub fn expand_home(p: &str) -> String {
     match p.strip_prefix("~/") {
@@ -311,6 +333,23 @@ mod tests {
         assert!(parse_size_mb("6X").is_err());
         assert!(parse_size_mb("-1G").is_err());
         assert!(parse_size_mb("").is_err());
+    }
+
+    #[test]
+    fn private_dirs() {
+        let base = std::env::temp_dir().join(format!("jobq-test-{}-private", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let dir = base.join("state/jobq");
+        let mode = || fs::metadata(&dir).unwrap().permissions().mode() & 0o777;
+        private_dir(&dir).unwrap(); // a new one, its parents too
+        assert_eq!(mode(), 0o700);
+        fs::write(dir.join("history.tsv"), "x").unwrap();
+        fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap(); // one from an older version
+        private_dir(&dir).unwrap();
+        assert_eq!(mode(), 0o700);
+        assert_eq!(fs::read_to_string(dir.join("history.tsv")).unwrap(), "x");
+        assert!(private_dir(&dir.join("history.tsv")).is_err()); // a file in its place
+        fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]

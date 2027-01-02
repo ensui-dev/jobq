@@ -12,7 +12,6 @@ use crate::sys;
 use std::collections::HashMap;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::fs::PermissionsExt;
 use std::os::unix::io::AsRawFd;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
@@ -84,7 +83,7 @@ pub fn run() -> i32 {
     let (cfg, cfg_error) = Config::load();
     let sz = cfg.sizes().expect("defaults and loaded config are validated");
     let rt = config::runtime_dir();
-    if let Err(e) = fs::create_dir_all(&rt).and_then(|_| fs::set_permissions(&rt, fs::Permissions::from_mode(0o700))) {
+    if let Err(e) = config::private_dir(&rt) {
         eprintln!("jobq: cannot create {}: {e}", rt.display());
         return 1;
     }
@@ -113,7 +112,10 @@ pub fn run() -> i32 {
     unsafe { libc::umask(old) };
 
     let state = config::state_dir();
-    let _ = fs::create_dir_all(&state);
+    // Its files hold commands and folder names.
+    if let Err(e) = config::private_dir(&state) {
+        eprintln!("jobq: cannot make {} private: {e}", state.display());
+    }
     let mgr = sys::user_manager_cgroup();
     let mut d = Daemon {
         slice_cg: mgr.join(sys::slice_rel_path(&cfg.slice)),

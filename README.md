@@ -66,6 +66,8 @@ jobq check-config
 | `~/.local/state/jobq/history.tsv` | peak memory per command, used for the next estimate |
 | `$XDG_RUNTIME_DIR/jobq/` | socket, jobserver FIFO and fallback locks |
 
+Only your user can open `~/.local/state/jobq/` and `$XDG_RUNTIME_DIR/jobq/`: their files hold commands and folder names.
+
 ## Recommended system settings (root)
 
 These protect interactive programs further. jobq works without them.

@@ -73,7 +73,9 @@ impl History {
         }
         let cmd: String = cmd.chars().filter(|c| *c != '\t' && *c != '\n').take(100).collect();
         if let Some(dir) = self.path.parent() {
-            let _ = fs::create_dir_all(dir);
+            if !dir.exists() {
+                let _ = crate::config::private_dir(dir); // somebody removed it while the daemon runs
+            }
         }
         if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(&self.path) {
             let _ = writeln!(f, "{key}\t{}\t{}\t{:.0}\t{cmd}", e.peak_mb, e.cap_hit as u8, e.time);

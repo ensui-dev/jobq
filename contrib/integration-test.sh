@@ -32,7 +32,9 @@ EOF
 
 echo "== basics"
 base_config ""
+mkdir -p "$JOBQ_STATE_DIR"; chmod 755 "$JOBQ_STATE_DIR"      # as older versions left it
 start_daemon
+check "other users can't open its folders" '[ "$(stat -c %a "$JOBQ_STATE_DIR" "$JOBQ_RUNTIME_DIR" | tr "\n" " ")" = "700 700 " ]'
 out=$(echo hello | "$JOB" -- cat); check "stdin passes through" '[ "$out" = hello ]'
 "$JOB" -- sh -c 'exit 7'; check "exit code passes through" '[ $? -eq 7 ]'
 out=$("$JOB" -- sh -c 'echo "$JOBQ_JOB|$CARGO_MAKEFLAGS"'); check "job gets its unit and the jobserver" '[[ "$out" == jobq-*.scope\|*jobserver-auth=fifo:* ]]'
