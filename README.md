@@ -8,7 +8,7 @@ job --need 4G -- ./gradlew build
 job --status
 ```
 
-Linux only. It needs cgroup v2 and a systemd user session (`systemd-run --user`). It's written in Rust, with no async runtime and four small dependencies.
+Linux only. It needs cgroup v2 and a systemd user session (`systemd-run --user`). It's written in Rust, with no async runtime and five small dependencies.
 
 ## How it decides
 
@@ -77,6 +77,10 @@ These protect interactive programs further. jobq works without them.
 ## Tests
 
 `cargo test` covers the decision rules. `contrib/integration-test.sh [binary]` runs 21 end-to-end checks against a private daemon and slice, and is safe to run next to a live jobq.
+
+## Taking part
+
+Bug reports, ideas and changes are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) says how. Report a security problem privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## Licence
 

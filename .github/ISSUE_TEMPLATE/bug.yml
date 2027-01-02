@@ -1,0 +1,30 @@
+name: Something doesn't work
+description: A job waited, paused or ended when it shouldn't have, or jobq itself failed.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what should have happened instead
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How to see it
+      description: The command, how many others were running, and your config.toml if you have one.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Status and log
+      description: The output of `job --status`, and the lines from that time in ~/.local/state/jobq/decisions.log. They contain commands and folder names, so remove what isn't for others.
+      render: text
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Distribution, kernel, systemd version, memory, number of processors, and the commit of jobq.
+    validations:
+      required: true

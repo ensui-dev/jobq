@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem (private)
+    url: https://github.com/ensui-dev/jobq/security/advisories/new
+    about: Only the maintainers see it. What counts is in SECURITY.md.

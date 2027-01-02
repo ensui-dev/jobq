@@ -1,0 +1,20 @@
+name: An idea or a change you'd like to make
+description: Before you write the code, so that we can talk about how it fits the other rules.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What is missing, and when you need it
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How it could work
+  - type: checkboxes
+    id: self
+    attributes:
+      label: Who does it
+      options:
+        - label: I'd like to do this myself.
